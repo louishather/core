@@ -1,0 +1,90 @@
+# Fork-only: test the patched Alexa integration, then publish it as a custom
+# component on the `custom-component` branch (installed from HACS).
+name: Alexa custom component
+
+on:
+  push:
+    branches: [alexa-labels]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alexa-custom-component
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.repository == 'louishather/core'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Install Home Assistant and the Alexa test requirements
+        run: |
+          sudo apt-get install -y -qq libturbojpeg0
+          uv venv -p 3.14 .venv
+          . .venv/bin/activate
+          python .alexa-fork/test_requirements.py > /tmp/alexa-reqs.txt
+          uv pip install -e . -e packages/pytest-homeassistant -e packages/hassfest \
+            -r requirements_test.txt -r /tmp/alexa-reqs.txt colorlog \
+            --config-settings editable_mode=compat
+          python -m script.translations develop --all
+      - name: Lint
+        run: |
+          . .venv/bin/activate
+          ruff check homeassistant/components/alexa tests/components/alexa
+          ruff format --check homeassistant/components/alexa tests/components/alexa
+      - name: Tests (upstream suite + label tests)
+        run: |
+          . .venv/bin/activate
+          python -m pytest tests/components/alexa -q -p no:cacheprovider
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: src
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: dist
+          ref: custom-component
+        continue-on-error: true # first run: branch doesn't exist yet
+      - uses: astral-sh/setup-uv@v7
+      - name: Build
+        id: build
+        run: |
+          uv venv -p 3.14 .venv
+          . .venv/bin/activate
+          uv pip install -e src --config-settings editable_mode=compat -q
+          if ! git -C dist rev-parse -q --verify HEAD >/dev/null 2>&1; then
+            rm -rf dist
+            git init -q -b custom-component dist
+          fi
+          # Rebuilt from scratch every time, so deleted files really go.
+          find dist -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          echo "version=$(cd src && python .alexa-fork/build.py ../dist "${GITHUB_RUN_NUMBER}")" >> "$GITHUB_OUTPUT"
+      - name: Push to custom-component
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+            exit 0
+          fi
+          git commit -q -m "Alexa custom component ${VERSION} (from ${GITHUB_SHA::7})"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:custom-component
+          echo "### Published \`${VERSION}\` to \`custom-component\`" >> "$GITHUB_STEP_SUMMARY"
