@@ -17,11 +17,13 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import flash_briefings, intent, smart_home
 from .const import (
+    CONF_ALIAS_ONLY_LABEL,
     CONF_AUDIO,
     CONF_DISPLAY_CATEGORIES,
     CONF_DISPLAY_URL,
     CONF_ENDPOINT,
     CONF_ENTITY_CONFIG,
+    CONF_EXPOSE_LABEL,
     CONF_FILTER,
     CONF_LOCALE,
     CONF_SUPPORTED_LOCALES,
@@ -64,6 +66,8 @@ SMART_HOME_SCHEMA = probatio.Schema(
         ),
         probatio.Optional(CONF_FILTER, default={}): entityfilter.FILTER_SCHEMA,
         probatio.Optional(CONF_ENTITY_CONFIG): {cv.entity_id: ALEXA_ENTITY_SCHEMA},
+        probatio.Optional(CONF_EXPOSE_LABEL): cv.string,
+        probatio.Optional(CONF_ALIAS_ONLY_LABEL): cv.string,
     }
 )
 

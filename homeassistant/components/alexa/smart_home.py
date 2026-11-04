@@ -15,7 +15,12 @@ from homeassistant.components.http import (
 )
 from homeassistant.const import CONF_CLIENT_ID, CONF_CLIENT_SECRET, CONF_NAME
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.helpers import entity_registry as er, start
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+    label_registry as lr,
+    start,
+)
 from homeassistant.helpers.typing import ConfigType
 
 from .auth import Auth
@@ -24,8 +29,10 @@ from .const import (
     API_DIRECTIVE,
     API_ENDPOINT,
     API_HEADER,
+    CONF_ALIAS_ONLY_LABEL,
     CONF_ENDPOINT,
     CONF_ENTITY_CONFIG,
+    CONF_EXPOSE_LABEL,
     CONF_FILTER,
     CONF_LOCALE,
     EVENT_ALEXA_SMART_HOME,
@@ -118,6 +125,9 @@ class AlexaConfig(AbstractConfig):
         if not self._config[CONF_FILTER].empty_filter:
             return bool(self._config[CONF_FILTER](entity_id))
 
+        if (expose_label := self._config.get(CONF_EXPOSE_LABEL)) is not None:
+            return self._should_expose_by_label(entity_id, expose_label)
+
         entity_registry = er.async_get(self.hass)
         if registry_entry := entity_registry.async_get(entity_id):
             auxiliary_entity = (
@@ -127,6 +137,54 @@ class AlexaConfig(AbstractConfig):
         else:
             auxiliary_entity = False
         return not auxiliary_entity
+
+    @core.callback
+    @override
+    def label_name(self, entity_id: str) -> str | None:
+        """Return the primary alias of entities with the alias-only label."""
+        if (entry := er.async_get(self.hass).async_get(entity_id)) is None:
+            return None
+        if not self._has_label(entry, self._config.get(CONF_ALIAS_ONLY_LABEL)):
+            return None
+        return _primary_alias(entry)
+
+    @core.callback
+    def _should_expose_by_label(self, entity_id: str, expose_label: str) -> bool:
+        """Expose entities carrying the label, directly or through their device."""
+        if (entry := er.async_get(self.hass).async_get(entity_id)) is None:
+            return False
+        if not self._has_label(entry, expose_label):
+            return False
+        if self._has_label(entry, self._config.get(CONF_ALIAS_ONLY_LABEL)):
+            return _primary_alias(entry) is not None
+        return True
+
+    @core.callback
+    def _has_label(self, entry: er.RegistryEntry, label: str | None) -> bool:
+        """Return if the entity, or its device for main entities, has the label.
+
+        The label can be given by ID or by name.
+        """
+        if label is None:
+            return False
+        label_registry = lr.async_get(self.hass)
+        label_entry = label_registry.async_get_label(
+            label
+        ) or label_registry.async_get_label_by_name(label)
+        if label_entry is None:
+            return False
+        label_id = label_entry.label_id
+        if label_id in entry.labels:
+            return True
+        # Device labels skip config/diagnostic and hidden entities, like the default exposure.
+        if (
+            entry.device_id is None
+            or entry.entity_category is not None
+            or entry.hidden_by is not None
+        ):
+            return False
+        device = dr.async_get(self.hass).async_get(entry.device_id)
+        return device is not None and label_id in device.labels
 
     @core.callback
     @override
@@ -285,3 +343,15 @@ async def async_handle_message(
     )
 
     return response.serialize()
+
+
+def _primary_alias(entry: er.RegistryEntry) -> str | None:
+    """Return the first alias set by the user, skipping the computed name."""
+    return next(
+        (
+            alias.strip()
+            for alias in entry.aliases
+            if isinstance(alias, str) and alias.strip()
+        ),
+        None,
+    )

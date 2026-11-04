@@ -328,7 +328,9 @@ class AlexaEntity:
 
     def friendly_name(self) -> str:
         """Return the Alexa API friendly name."""
-        name: str | None = self.entity_conf.get(CONF_NAME)
+        name: str | None = self.entity_conf.get(CONF_NAME) or self.config.label_name(
+            self.entity_id
+        )
         if name is None:
             entity_entry = er.async_get(self.hass).async_get(self.entity_id)
             aliases = intent.async_get_entity_aliases(

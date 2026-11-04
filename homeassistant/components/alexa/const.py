@@ -19,6 +19,8 @@ CONF_FILTER = "filter"
 CONF_ENTITY_CONFIG = "entity_config"
 CONF_ENDPOINT = "endpoint"
 CONF_LOCALE = "locale"
+CONF_EXPOSE_LABEL = "expose_label"
+CONF_ALIAS_ONLY_LABEL = "alias_only_label"
 
 ATTR_UID = "uid"
 ATTR_UPDATE_DATE = "updateDate"

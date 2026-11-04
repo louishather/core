@@ -103,6 +103,11 @@ class AbstractConfig(ABC):
         """If an entity should be exposed."""
         return False
 
+    @callback
+    def label_name(self, entity_id: str) -> str | None:
+        """Return the Alexa name required by a label, if any."""
+        return None
+
     def generate_alexa_id(self, entity_id: str) -> str:
         """Return the alexa ID for an entity ID."""
         return entity_id.replace(".", "#").translate(TRANSLATION_TABLE)
