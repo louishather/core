@@ -3,8 +3,7 @@
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from homeassistant.components.alexa.config import AbstractConfig
-from homeassistant.components.alexa.const import CONF_FILTER, DOMAIN
+from homeassistant.components.alexa.const import CONF_FILTER, DATA_ALEXA_CONFIG, DOMAIN
 from homeassistant.components.alexa.services import (
     ATTR_ALL_UNEXPOSED,
     ATTR_FORCE,
@@ -31,7 +30,8 @@ def config(hass: HomeAssistant) -> MockConfig:
         {"include_entities": [EXPOSED]}
     )
     config._store.authorized = True
-    async_setup_services(hass, config)
+    hass.data[DATA_ALEXA_CONFIG] = config
+    async_setup_services(hass)
     return config
 
 
@@ -137,8 +137,8 @@ async def test_needs_credentials(hass: HomeAssistant) -> None:
         def supports_auth(self) -> bool:
             return False
 
-    config: AbstractConfig = NoAuthConfig(hass)
-    async_setup_services(hass, config)
+    hass.data[DATA_ALEXA_CONFIG] = NoAuthConfig(hass)
+    async_setup_services(hass)
 
     with pytest.raises(ServiceValidationError, match="client_secret"):
         await _send(hass, **{ATTR_ENTITY_ID: [GONE]})
