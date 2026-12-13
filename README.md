@@ -1,4 +1,4 @@
-# Alexa custom component (built 2026.11.0.3, from 3c136c70)
+# Alexa custom component (built 2026.11.0.6, from 7d22dd0e)
 
 Generated from the `alexa-labels` branch by `.github/workflows/alexa-custom-component.yml`. Don't edit this branch.
 
