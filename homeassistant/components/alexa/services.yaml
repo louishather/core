@@ -1,0 +1,15 @@
+send_delete_report:
+  fields:
+    entity_id:
+      example: "light.old_lamp, switch.removed_plug"
+      selector:
+        entity:
+          multiple: true
+    all_unexposed:
+      default: false
+      selector:
+        boolean:
+    force:
+      default: false
+      selector:
+        boolean:

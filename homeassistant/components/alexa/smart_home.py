@@ -37,6 +37,7 @@ from .const import (
     CONF_LOCALE,
     EVENT_ALEXA_SMART_HOME,
 )
+from .delete_report import async_setup_services
 from .diagnostics import async_redact_auth_data
 from .entities import async_get_entities
 from .errors import AlexaBridgeUnreachableError, AlexaError
@@ -218,6 +219,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> None:
     smart_home_config = AlexaConfig(hass, config)
     await smart_home_config.async_initialize()
     hass.http.register_view(SmartHomeView(smart_home_config))
+    async_setup_services(hass, smart_home_config)
 
     if smart_home_config.should_report_state:
         await smart_home_config.async_enable_proactive_mode()
