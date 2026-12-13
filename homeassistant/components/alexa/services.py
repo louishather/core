@@ -15,13 +15,13 @@ from typing import Any
 import probatio
 
 from homeassistant.const import ATTR_ENTITY_ID
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
 from .config import AbstractConfig
-from .const import DOMAIN
+from .const import DATA_ALEXA_CONFIG, DOMAIN
 from .entities import ENTITY_ADAPTERS
 from .state_report import async_send_delete_message
 
@@ -43,11 +43,13 @@ SEND_DELETE_REPORT_SCHEMA = probatio.Schema(
 )
 
 
-def async_setup_services(hass: HomeAssistant, config: AbstractConfig) -> None:
+@callback
+def async_setup_services(hass: HomeAssistant) -> None:
     """Register the alexa.send_delete_report service."""
 
     async def send_delete_report(call: ServiceCall) -> dict[str, Any]:
         """Tell Alexa to forget entities it was told about earlier."""
+        config: AbstractConfig = hass.data[DATA_ALEXA_CONFIG]
         if not config.supports_auth or config.endpoint is None:
             raise ServiceValidationError(
                 "Sending delete reports needs client_id, client_secret and endpoint "

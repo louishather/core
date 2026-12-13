@@ -35,6 +35,7 @@ from .const import (
     CONF_EXPOSE_LABEL,
     CONF_FILTER,
     CONF_LOCALE,
+    DATA_ALEXA_CONFIG,
     EVENT_ALEXA_SMART_HOME,
 )
 from .diagnostics import async_redact_auth_data
@@ -218,8 +219,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> None:
     """
     smart_home_config = AlexaConfig(hass, config)
     await smart_home_config.async_initialize()
+    hass.data[DATA_ALEXA_CONFIG] = smart_home_config
     hass.http.register_view(SmartHomeView(smart_home_config))
-    async_setup_services(hass, smart_home_config)
+    async_setup_services(hass)
 
     if smart_home_config.should_report_state:
         await smart_home_config.async_enable_proactive_mode()
