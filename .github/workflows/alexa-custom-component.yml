@@ -2,7 +2,7 @@
 # component on the `custom-component` branch (installed from HACS).
 name: Alexa custom component
 
-on:
+on: # yamllint disable-line rule:truthy
   push:
     branches: [alexa-labels]
   workflow_dispatch:
@@ -16,13 +16,14 @@ concurrency:
 
 jobs:
   test:
+    name: Test
     if: github.repository == 'louishather/core'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
       - name: Install Home Assistant and the Alexa test requirements
         run: |
           uv venv -p 3.14 .venv
@@ -43,21 +44,23 @@ jobs:
           python -m pytest tests/components/alexa -q -p no:cacheprovider
 
   publish:
+    name: Publish
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # push the custom-component branch
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: src
           persist-credentials: false
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: dist
           ref: custom-component
+          persist-credentials: false
         continue-on-error: true # first run: branch doesn't exist yet
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
       - name: Build
         id: build
         run: |

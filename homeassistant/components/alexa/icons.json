@@ -1,0 +1,7 @@
+{
+  "services": {
+    "send_delete_report": {
+      "service": "mdi:cloud-remove"
+    }
+  }
+}

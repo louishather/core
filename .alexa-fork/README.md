@@ -34,6 +34,26 @@ The code is `AlexaConfig._should_expose_by_label` / `label_name` in `smart_home.
 plus one line in `entities.py` (`friendly_name`). The tests are in
 `tests/components/alexa/test_labels.py`.
 
+## `alexa.send_delete_report`
+
+Alexa keeps showing a device as unresponsive after discovery stops returning it, until
+the skill sends a DeleteReport. Core only does that for Home Assistant Cloud, so this adds
+an admin service for the own-skill setup (`services.py`, registered from
+`smart_home.async_setup`).
+
+Needs `client_id`, `client_secret` and `endpoint` under `alexa: smart_home:`, and the
+skill granted "Send Alexa Events" (turn the permission on in the developer console, then
+disable and re-enable the skill in the Alexa app so Alexa sends the grant).
+
+| Field | |
+|---|---|
+| `entity_id` | Entities to delete. They don't need to exist any more. |
+| `all_unexposed` | Also every supported entity that isn't exposed right now. |
+| `force` | Also delete entities that are still exposed (skipped by default). |
+
+It returns `deleted` and `skipped_still_exposed`, and raises if the gateway doesn't answer
+202. Tests are in `tests/components/alexa/test_delete_report.py`.
+
 ## Branches
 
 | Branch | What |

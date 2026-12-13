@@ -1,0 +1,22 @@
+{
+  "services": {
+    "send_delete_report": {
+      "description": "Tells Alexa to forget devices it still lists after they were removed from Home Assistant. Needs the skill's Send Alexa Events permission.",
+      "fields": {
+        "all_unexposed": {
+          "description": "Also remove every supported entity that isn't exposed to Alexa right now.",
+          "name": "All unexposed"
+        },
+        "entity_id": {
+          "description": "Entities to remove from Alexa.",
+          "name": "Entities"
+        },
+        "force": {
+          "description": "Also remove entities that are still exposed.",
+          "name": "Force"
+        }
+      },
+      "name": "Send delete report"
+    }
+  }
+}

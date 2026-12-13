@@ -1,11 +1,15 @@
 """Constants for the Alexa integration."""
 
 from collections import OrderedDict
+from typing import Any
 
 from homeassistant.components import climate
 from homeassistant.const import UnitOfTemperature
+from homeassistant.util.hass_dict import HassKey
 
 DOMAIN = "alexa"
+
+DATA_ALEXA_CONFIG: HassKey[Any] = HassKey(f"{DOMAIN}_smart_home_config")
 EVENT_ALEXA_SMART_HOME = "alexa_smart_home"
 
 # Flash briefing constants
