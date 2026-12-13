@@ -19,13 +19,18 @@ from webrtc_models import RTCIceCandidate, RTCIceCandidateInit
 from homeassistant.components import camera
 from homeassistant.components.alexa import smart_home, state_report
 from homeassistant.components.alexa.handlers import RTC_MAX_SESSION_DURATION
-from homeassistant.components.climate import ClimateEntityFeature
+from homeassistant.components.climate import (
+    ClimateEntityCapabilityAttribute,
+    ClimateEntityFeature,
+)
 from homeassistant.components.cover import CoverDeviceClass, CoverEntityFeature
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.components.vacuum import VacuumEntityFeature
 from homeassistant.components.valve import SERVICE_STOP_VALVE, ValveEntityFeature
+from homeassistant.components.water_heater import WaterHeaterCapabilityAttribute
 from homeassistant.const import (
     ATTR_ENTITY_ID,
+    PERCENTAGE,
     SERVICE_CLOSE_VALVE,
     SERVICE_OPEN_VALVE,
     SERVICE_TURN_OFF,
@@ -37,7 +42,11 @@ from homeassistant.core import Context, Event, HomeAssistant
 from homeassistant.core_config import async_process_ha_core_config
 from homeassistant.helpers import entity_registry as er, entityfilter
 from homeassistant.setup import async_setup_component
-from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
+from homeassistant.util.unit_system import (
+    METRIC_SYSTEM,
+    US_CUSTOMARY_SYSTEM,
+    UnitSystem,
+)
 
 from .test_common import (
     MockConfig,
@@ -2695,6 +2704,53 @@ async def test_temp_sensor(hass: HomeAssistant) -> None:
     )
 
 
+async def test_humidity_sensor(hass: HomeAssistant) -> None:
+    """Test humidity sensor discovery."""
+    device = (
+        "sensor.test_humidity",
+        "59",
+        {
+            "friendly_name": "Test Humidity Sensor",
+            "unit_of_measurement": PERCENTAGE,
+            "device_class": "humidity",
+        },
+    )
+    appliance = await discovery_test(device, hass)
+
+    assert appliance["endpointId"] == "sensor#test_humidity"
+    assert appliance["displayCategories"][0] == "HUMIDITY_SENSOR"
+    assert appliance["friendlyName"] == "Test Humidity Sensor"
+
+    capabilities = assert_endpoint_capabilities(
+        appliance, "Alexa.HumiditySensor", "Alexa.EndpointHealth", "Alexa"
+    )
+
+    humidity_sensor_capability = get_capability(capabilities, "Alexa.HumiditySensor")
+    assert humidity_sensor_capability is not None
+    properties = humidity_sensor_capability["properties"]
+    assert properties["retrievable"] is True
+    assert {"name": "relativeHumidity"} in properties["supported"]
+
+    properties = await reported_properties(hass, "sensor#test_humidity")
+    properties.assert_equal("Alexa.HumiditySensor", "relativeHumidity", 59.0)
+
+
+async def test_battery_percentage_sensor_not_exposed_as_humidity(
+    hass: HomeAssistant,
+) -> None:
+    """Test percentage sensors that are not humidity are not discovered."""
+    device = (
+        "sensor.test_battery",
+        "80",
+        {
+            "friendly_name": "Test Battery Sensor",
+            "unit_of_measurement": PERCENTAGE,
+            "device_class": "battery",
+        },
+    )
+    await discovery_test(device, hass, expected_endpoints=0)
+
+
 async def test_contact_sensor(hass: HomeAssistant) -> None:
     """Test contact sensor discovery."""
     device = (
@@ -2871,9 +2927,16 @@ async def test_unknown_sensor(hass: HomeAssistant) -> None:
     await discovery_test(device, hass, expected_endpoints=0)
 
 
-async def test_thermostat(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize(
+    "unit_system",
+    [
+        pytest.param(US_CUSTOMARY_SYSTEM, id="us_customary_system"),
+        pytest.param(METRIC_SYSTEM, id="metric_system"),
+    ],
+)
+async def test_thermostat(hass: HomeAssistant, unit_system: UnitSystem) -> None:
     """Test thermostat discovery."""
-    hass.config.units = US_CUSTOMARY_SYSTEM
+    hass.config.units = unit_system
     device = (
         "climate.test_thermostat",
         "cool",
@@ -2889,6 +2952,7 @@ async def test_thermostat(hass: HomeAssistant) -> None:
             "preset_modes": ["eco"],
             "min_temp": 50,
             "max_temp": 90,
+            ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT: UnitOfTemperature.FAHRENHEIT,
         },
     )
     appliance = await discovery_test(device, hass)
@@ -3163,6 +3227,7 @@ async def test_onoff_thermostat(hass: HomeAssistant) -> None:
             "hvac_modes": ["auto"],
             "min_temp": 7,
             "max_temp": 30,
+            ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT: UnitOfTemperature.CELSIUS,
         },
     )
     appliance = await discovery_test(device, hass)
@@ -3255,6 +3320,7 @@ async def test_onoff_thermostat(hass: HomeAssistant) -> None:
             "hvac_modes": ["auto"],
             "min_temp": 7,
             "max_temp": 30,
+            ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT: UnitOfTemperature.CELSIUS,
         },
     )
     appliance = await discovery_test(device, hass)
@@ -3272,9 +3338,16 @@ async def test_onoff_thermostat(hass: HomeAssistant) -> None:
     )
 
 
-async def test_water_heater(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize(
+    "unit_system",
+    [
+        pytest.param(US_CUSTOMARY_SYSTEM, id="us_customary_system"),
+        pytest.param(METRIC_SYSTEM, id="metric_system"),
+    ],
+)
+async def test_water_heater(hass: HomeAssistant, unit_system: UnitSystem) -> None:
     """Test water_heater discovery."""
-    hass.config.units = US_CUSTOMARY_SYSTEM
+    hass.config.units = unit_system
     device = (
         "water_heater.boyler",
         "gas",
@@ -3289,6 +3362,7 @@ async def test_water_heater(hass: HomeAssistant) -> None:
             "operation_mode": "gas",
             "min_temp": 50,
             "max_temp": 90,
+            WaterHeaterCapabilityAttribute.TEMPERATURE_UNIT: UnitOfTemperature.FAHRENHEIT,
         },
     )
     appliance = await discovery_test(device, hass)
@@ -3465,6 +3539,7 @@ async def test_no_current_target_temp_adjusting_temp(hass: HomeAssistant) -> Non
             "preset_modes": ["eco"],
             "min_temp": 50,
             "max_temp": 90,
+            ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT: UnitOfTemperature.FAHRENHEIT,
         },
     )
     appliance = await discovery_test(device, hass)
@@ -3516,12 +3591,19 @@ async def test_no_current_target_temp_adjusting_temp(hass: HomeAssistant) -> Non
     )
 
 
-async def test_thermostat_dual(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize(
+    "unit_system",
+    [
+        pytest.param(US_CUSTOMARY_SYSTEM, id="us_customary_system"),
+        pytest.param(METRIC_SYSTEM, id="metric_system"),
+    ],
+)
+async def test_thermostat_dual(hass: HomeAssistant, unit_system: UnitSystem) -> None:
     """Test thermostat discovery with auto mode.
 
     Uses upper and lower target temperatures.
     """
-    hass.config.units = US_CUSTOMARY_SYSTEM
+    hass.config.units = unit_system
     device = (
         "climate.test_thermostat",
         "auto",
@@ -3537,6 +3619,7 @@ async def test_thermostat_dual(hass: HomeAssistant) -> None:
             "preset_modes": ["eco"],
             "min_temp": 50,
             "max_temp": 90,
+            ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT: UnitOfTemperature.FAHRENHEIT,
         },
     )
     appliance = await discovery_test(device, hass)
@@ -5667,6 +5750,17 @@ async def test_vacuum_discovery_without_power_controller(
     assert_endpoint_capabilities(appliance, "Alexa.EndpointHealth", "Alexa")
 
 
+@pytest.fixture
+def mock_supports_hls() -> Generator[None]:
+    """Let a camera state without a camera entity play HLS."""
+    with patch(
+        "homeassistant.components.alexa.entities.CameraCapabilities._supports_hls",
+        return_value=True,
+    ):
+        yield
+
+
+@pytest.mark.usefixtures("mock_supports_hls")
 async def test_camera_discovery(hass: HomeAssistant, mock_stream: None) -> None:
     """Test camera discovery."""
     device = (
@@ -5725,6 +5819,7 @@ async def test_camera_discovery_without_stream(hass: HomeAssistant) -> None:
         ("https://correctschemaandport.org", 3),
     ],
 )
+@pytest.mark.usefixtures("mock_supports_hls")
 async def test_camera_hass_urls(
     hass: HomeAssistant, mock_stream: None, url: str, result: int
 ) -> None:
@@ -5918,6 +6013,13 @@ RTC_SESSION_CAPABILITY = {
             ("Alexa.RTCSessionController",),
             RTC_SESSION_CAPABILITY,
             id="webrtc_only",
+        ),
+        pytest.param(
+            {camera.StreamType.WEB_RTC},
+            "https://example.nabu.casa",
+            ("Alexa.RTCSessionController",),
+            RTC_SESSION_CAPABILITY,
+            id="webrtc_only_https",
         ),
         pytest.param(
             {camera.StreamType.HLS, camera.StreamType.WEB_RTC},
