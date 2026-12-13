@@ -13,6 +13,6 @@
   "documentation": "https://github.com/louishather/core/tree/alexa-labels/.alexa-fork",
   "integration_type": "system",
   "iot_class": "cloud_push",
-  "version": "2026.11.0.2",
+  "version": "2026.11.0.3",
   "issue_tracker": "https://github.com/louishather/core/issues"
 }
