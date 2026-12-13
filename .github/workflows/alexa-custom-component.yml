@@ -45,6 +45,7 @@ jobs:
   publish:
     needs: test
     runs-on: ubuntu-latest
+    # contents: write so the publish step can push the custom-component branch.
     permissions:
       contents: write
     steps:
@@ -56,6 +57,7 @@ jobs:
         with:
           path: dist
           ref: custom-component
+          persist-credentials: false
         continue-on-error: true # first run: branch doesn't exist yet
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
       - name: Build
