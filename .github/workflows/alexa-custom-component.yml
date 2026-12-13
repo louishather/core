@@ -2,7 +2,7 @@
 # component on the `custom-component` branch (installed from HACS).
 name: Alexa custom component
 
-on:  # yamllint disable-line rule:truthy
+on: # yamllint disable-line rule:truthy
   push:
     branches: [alexa-labels]
   workflow_dispatch:
