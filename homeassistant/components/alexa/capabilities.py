@@ -1076,16 +1076,12 @@ class AlexaTemperatureSensor(AlexaCapability):
         )
         temp: str | None = self.entity.state
         if self.entity.domain == CLIMATE_DOMAIN:
-            unit = self.entity.attributes[
-                ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT
-            ]
+            unit = self.hass.config.units.temperature_unit
             temp = self.entity.attributes.get(
                 ClimateEntityStateAttribute.CURRENT_TEMPERATURE
             )
         elif self.entity.domain == WATER_HEATER_DOMAIN:
-            unit = self.entity.attributes[
-                WaterHeaterCapabilityAttribute.TEMPERATURE_UNIT
-            ]
+            unit = self.hass.config.units.temperature_unit
             temp = self.entity.attributes.get(
                 WaterHeaterStateAttribute.CURRENT_TEMPERATURE
             )
@@ -1402,7 +1398,7 @@ class AlexaThermostatController(AlexaCapability):
                 mode = API_THERMOSTAT_MODES[HVACMode(self.entity.state)]
             return mode
 
-        unit = self.entity.attributes[ClimateEntityCapabilityAttribute.TEMPERATURE_UNIT]
+        unit = self.hass.config.units.temperature_unit
         if name == "targetSetpoint":
             temp = self.entity.attributes.get(
                 ClimateEntityStateAttribute.TARGET_TEMPERATURE
