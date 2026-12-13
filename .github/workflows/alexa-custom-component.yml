@@ -45,9 +45,8 @@ jobs:
   publish:
     needs: test
     runs-on: ubuntu-latest
-    # contents: write so the publish step can push the custom-component branch.
     permissions:
-      contents: write
+      contents: write # push the custom-component branch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
