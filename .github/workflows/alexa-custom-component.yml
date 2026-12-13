@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    name: Test
     if: github.repository == 'louishather/core'
     runs-on: ubuntu-latest
     steps:
@@ -43,6 +44,7 @@ jobs:
           python -m pytest tests/components/alexa -q -p no:cacheprovider
 
   publish:
+    name: Publish
     needs: test
     runs-on: ubuntu-latest
     permissions:
