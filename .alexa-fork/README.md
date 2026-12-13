@@ -38,7 +38,7 @@ plus one line in `entities.py` (`friendly_name`). The tests are in
 
 Alexa keeps showing a device as unresponsive after discovery stops returning it, until
 the skill sends a DeleteReport. Core only does that for Home Assistant Cloud, so this adds
-an admin service for the own-skill setup (`delete_report.py`, registered from
+an admin service for the own-skill setup (`services.py`, registered from
 `smart_home.async_setup`).
 
 Needs `client_id`, `client_secret` and `endpoint` under `alexa: smart_home:`, and the

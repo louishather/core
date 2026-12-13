@@ -5,7 +5,7 @@ from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from homeassistant.components.alexa.config import AbstractConfig
 from homeassistant.components.alexa.const import CONF_FILTER, DOMAIN
-from homeassistant.components.alexa.delete_report import (
+from homeassistant.components.alexa.services import (
     ATTR_ALL_UNEXPOSED,
     ATTR_FORCE,
     SERVICE_SEND_DELETE_REPORT,

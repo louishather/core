@@ -37,11 +37,11 @@ from .const import (
     CONF_LOCALE,
     EVENT_ALEXA_SMART_HOME,
 )
-from .delete_report import async_setup_services
 from .diagnostics import async_redact_auth_data
 from .entities import async_get_entities
 from .errors import AlexaBridgeUnreachableError, AlexaError
 from .handlers import HANDLERS
+from .services import async_setup_services
 from .state_report import AlexaDirective
 
 _LOGGER = logging.getLogger(__name__)
