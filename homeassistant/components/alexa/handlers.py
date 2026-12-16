@@ -133,6 +133,7 @@ from .const import (
     API_THERMOSTAT_MODES,
     API_THERMOSTAT_MODES_CUSTOM,
     API_THERMOSTAT_PRESETS,
+    DATA_ALEXA_DISCOVERY_LOG,
     DATE_FORMAT,
     DOMAIN,
     PRESET_MODE_NA,
@@ -234,6 +235,7 @@ async def async_api_discovery(
     Async friendly.
     """
     discovery_endpoints: list[dict[str, Any]] = []
+    discovered: list[str] = []
     for alexa_entity in async_get_entities(hass, config):
         if not config.should_expose(alexa_entity.entity_id):
             continue
@@ -245,6 +247,11 @@ async def async_api_discovery(
             )
         else:
             discovery_endpoints.append(discovered_serialized_entity)
+            discovered.append(alexa_entity.entity_id)
+
+    # Only the own-skill setup keeps a log; Home Assistant Cloud has none.
+    if (discovery_log := hass.data.get(DATA_ALEXA_DISCOVERY_LOG)) is not None:
+        discovery_log.async_discovered(discovered)
 
     return directive.response(
         name="Discover.Response",

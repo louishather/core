@@ -3,7 +3,13 @@
 import pytest
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
-from homeassistant.components.alexa.const import CONF_FILTER, DATA_ALEXA_CONFIG, DOMAIN
+from homeassistant.components.alexa.const import (
+    CONF_FILTER,
+    DATA_ALEXA_CONFIG,
+    DATA_ALEXA_DISCOVERY_LOG,
+    DOMAIN,
+)
+from homeassistant.components.alexa.discovery_log import AlexaDiscoveryLog
 from homeassistant.components.alexa.services import (
     ATTR_ALL_UNEXPOSED,
     ATTR_FORCE,
@@ -31,8 +37,15 @@ def config(hass: HomeAssistant) -> MockConfig:
     )
     config._store.authorized = True
     hass.data[DATA_ALEXA_CONFIG] = config
+    hass.data[DATA_ALEXA_DISCOVERY_LOG] = AlexaDiscoveryLog(hass)
     async_setup_services(hass)
     return config
+
+
+NOTHING_SKIPPED_BY_LOG = {
+    "skipped_not_discovered": [],
+    "skipped_discovered_earlier": [],
+}
 
 
 async def _send(hass: HomeAssistant, **data: object) -> dict:
@@ -55,7 +68,11 @@ async def test_deletes_unexposed_and_skips_exposed(
 
     response = await _send(hass, **{ATTR_ENTITY_ID: [EXPOSED, GONE]})
 
-    assert response == {"deleted": [GONE], "skipped_still_exposed": [EXPOSED]}
+    assert response == {
+        "deleted": [GONE],
+        "skipped_still_exposed": [EXPOSED],
+        **NOTHING_SKIPPED_BY_LOG,
+    }
     assert len(aioclient_mock.mock_calls) == 1
     payload = aioclient_mock.mock_calls[0][2]["event"]["payload"]
     assert payload["endpoints"] == [{"endpointId": "light#gone"}]
@@ -70,7 +87,11 @@ async def test_force_deletes_exposed(
 
     response = await _send(hass, **{ATTR_ENTITY_ID: [EXPOSED, GONE], ATTR_FORCE: True})
 
-    assert response == {"deleted": [EXPOSED, GONE], "skipped_still_exposed": []}
+    assert response == {
+        "deleted": [EXPOSED, GONE],
+        "skipped_still_exposed": [],
+        **NOTHING_SKIPPED_BY_LOG,
+    }
 
 
 @pytest.mark.usefixtures("config")
@@ -87,6 +108,7 @@ async def test_all_unexposed(
     assert response == {
         "deleted": [GONE, OLD_SWITCH],
         "skipped_still_exposed": [EXPOSED],
+        **NOTHING_SKIPPED_BY_LOG,
     }
 
 

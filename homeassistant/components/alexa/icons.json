@@ -1,5 +1,8 @@
 {
   "services": {
+    "list_discovered": {
+      "service": "mdi:format-list-checks"
+    },
     "send_delete_report": {
       "service": "mdi:cloud-remove"
     }
