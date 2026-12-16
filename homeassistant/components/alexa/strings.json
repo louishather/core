@@ -1,11 +1,29 @@
 {
   "services": {
+    "list_discovered": {
+      "description": "Lists the entities Alexa has discovered since they were last removed, with when, and whether each is still exposed.",
+      "fields": {
+        "unexposed_only": {
+          "description": "Only list entities that are no longer exposed.",
+          "name": "Unexposed only"
+        }
+      },
+      "name": "List discovered"
+    },
     "send_delete_report": {
       "description": "Tells Alexa to forget devices it still lists after they were removed from Home Assistant. Needs the skill's Send Alexa Events permission.",
       "fields": {
         "all_unexposed": {
           "description": "Also remove every supported entity that isn't exposed to Alexa right now.",
           "name": "All unexposed"
+        },
+        "discovered_only": {
+          "description": "Only remove entities the discovery log says Alexa has discovered.",
+          "name": "Discovered only"
+        },
+        "discovered_within": {
+          "description": "Only remove entities Alexa first discovered within this time. Implies discovered only.",
+          "name": "Discovered within"
         },
         "entity_id": {
           "description": "Entities to remove from Alexa.",

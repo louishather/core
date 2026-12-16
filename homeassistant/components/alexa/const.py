@@ -10,6 +10,7 @@ from homeassistant.util.hass_dict import HassKey
 DOMAIN = "alexa"
 
 DATA_ALEXA_CONFIG: HassKey[Any] = HassKey(f"{DOMAIN}_smart_home_config")
+DATA_ALEXA_DISCOVERY_LOG: HassKey[Any] = HassKey(f"{DOMAIN}_discovery_log")
 EVENT_ALEXA_SMART_HOME = "alexa_smart_home"
 
 # Flash briefing constants

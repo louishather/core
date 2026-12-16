@@ -13,3 +13,17 @@ send_delete_report:
       default: false
       selector:
         boolean:
+    discovered_only:
+      default: false
+      selector:
+        boolean:
+    discovered_within:
+      example: "48:00:00"
+      selector:
+        duration:
+list_discovered:
+  fields:
+    unexposed_only:
+      default: false
+      selector:
+        boolean:
