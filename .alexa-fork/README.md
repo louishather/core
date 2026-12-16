@@ -50,9 +50,27 @@ disable and re-enable the skill in the Alexa app so Alexa sends the grant).
 | `entity_id` | Entities to delete. They don't need to exist any more. |
 | `all_unexposed` | Also every supported entity that isn't exposed right now. |
 | `force` | Also delete entities that are still exposed (skipped by default). |
+| `discovered_only` | Only delete entities the discovery log says Alexa has. |
+| `discovered_within` | Only delete entities Alexa first discovered within this time (implies `discovered_only`). |
 
-It returns `deleted` and `skipped_still_exposed`, and raises if the gateway doesn't answer
-202. Tests are in `tests/components/alexa/test_delete_report.py`.
+It returns `deleted`, `skipped_still_exposed`, `skipped_not_discovered` and
+`skipped_discovered_earlier`, and raises if the gateway doesn't answer 202. Tests are in
+`tests/components/alexa/test_delete_report.py` and `test_discovery_log.py`.
+
+## Discovery log and `alexa.list_discovered`
+
+`discovery_log.py` records every entity a Discover response returns (first and last time),
+in `.storage/alexa.discovery_log`. An accepted DeleteReport drops the entry, so
+`first_discovered` counts from the last removal. Entities Alexa got before the log existed
+aren't in it until the next discovery, and then count from that discovery.
+
+`alexa.list_discovered` (admin, response only) returns `entities`: each with `entity_id`,
+`first_discovered`, `last_discovered` and `exposed`. `unexposed_only: true` lists only the
+ones Alexa still has but that are no longer exposed.
+
+Auto-removal pattern: `send_delete_report` with `all_unexposed: true` and
+`discovered_within: "48:00:00"` removes only what Alexa got recently; anything older is
+left in `skipped_discovered_earlier` for a manual delete.
 
 ## Branches
 
